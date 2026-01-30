@@ -24,10 +24,12 @@ export async function generateAIFeedback(
     - Provide specific improvement suggestions.
     - Maintain a constructive but firm tone.
     
-    Requirements:
-    - Minimum 30 words.
+    STRICT Constraints:
+    - Feedback MUST be between 30 and 40 words.
+    - Do NOT exceed 40 words.
     - Sound like a real senior interviewer.
     - Avoid repetition of previous feedback provided below.
+    - Return ONLY the feedback text.
     `;
 
     const userPrompt = `
