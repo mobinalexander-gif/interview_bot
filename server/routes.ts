@@ -1,16 +1,94 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { api } from "@shared/routes";
+import { generateAIFeedback } from "./openai";
+import { createHash } from "crypto";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.post(api.feedback.generate.path, async (req, res) => {
+    try {
+      const { question, sentiment } = api.feedback.generate.input.parse(req.body);
+      
+      // Generate hash for the question
+      const questionHash = createHash('sha256').update(question).digest('hex');
+
+      // Get previous feedback for this question to avoid repetition
+      const previousHistory = await storage.getFeedbackByHash(questionHash, 5);
+      const previousFeedbackTexts = previousHistory.map(h => h.feedback);
+
+      // Generate new feedback
+      const feedbackText = await generateAIFeedback(question, sentiment, previousFeedbackTexts);
+
+      // Store the result
+      await storage.createFeedback({
+        question,
+        questionHash,
+        sentiment,
+        feedback: feedbackText,
+      });
+
+      res.json({ feedback: feedbackText });
+    } catch (error) {
+      console.error("Error generating feedback:", error);
+      res.status(500).json({ message: "Failed to generate feedback" });
+    }
+  });
+
+  app.get(api.feedback.history.path, async (req, res) => {
+    try {
+      const history = await storage.getFeedbackHistory();
+      res.json(history);
+    } catch (error) {
+      console.error("Error fetching history:", error);
+      res.status(500).json({ message: "Failed to fetch history" });
+    }
+  });
+
+  await seedDatabase();
 
   return httpServer;
+}
+
+async function seedDatabase() {
+  const history = await storage.getFeedbackHistory();
+  if (history.length === 0) {
+    const examples = [
+      {
+        question: "Tell me about a time you failed.",
+        sentiment: "negative",
+        feedback: "Your answer focused too much on external factors rather than your own actions. You missed an opportunity to show accountability and growth. Next time, use the STAR method to structure your response: Situation, Task, Action, Result. Focus on what *you* did to resolve the issue and what you learned from it.",
+      },
+      {
+        question: "Explain the concept of closures in JavaScript.",
+        sentiment: "positive",
+        feedback: "Excellent explanation. You clearly defined closures and provided a practical example. Your analogy was spot-on and demonstrated a deep understanding of lexical scoping. To make it even better, you could mention a common use case like data privacy or memoization.",
+      },
+      {
+        question: "How do you handle conflict with a coworker?",
+        sentiment: "positive",
+        feedback: "Great response. You showed maturity and a collaborative mindset. I liked how you emphasized active listening and finding common ground. Your example was relevant and showed a positive outcome. Keep this level of professionalism in your future answers.",
+      },
+      {
+        question: "What is your greatest weakness?",
+        sentiment: "negative",
+        feedback: "This answer sounded a bit cliché ('I work too hard'). It comes off as disingenuous. Choose a real weakness that isn't a dealbreaker for the role, and more importantly, explain the steps you are taking to improve it. This shows self-awareness and a growth mindset.",
+      }
+    ];
+
+    for (const ex of examples) {
+      const questionHash = createHash('sha256').update(ex.question).digest('hex');
+      await storage.createFeedback({
+        question: ex.question,
+        questionHash,
+        sentiment: ex.sentiment as "positive" | "negative",
+        feedback: ex.feedback,
+      });
+    }
+    console.log("Database seeded with example feedback.");
+  }
 }
