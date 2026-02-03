@@ -30,6 +30,19 @@ export async function generateAIFeedback(
     - Sound like a real senior interviewer.
     - Avoid repetition of previous feedback provided below.
     - Return ONLY the feedback text.
+
+    STRICT OPENING RULES:
+    - The FIRST SENTENCE must NOT start with the same wording as previous feedback.
+    - Do NOT start with: "The answer", "The response", "The solution", "This answer", "Overall".
+    - Vary the opening style every time.
+    - Do not repeat sentence structures used previously.
+    
+    Opening styles to rotate between:
+    - Direct observation
+    - Impact-based statement
+    - Strength-first comment
+    - Gap-first comment
+    - Interviewer impression
     `;
 
     const userPrompt = `
