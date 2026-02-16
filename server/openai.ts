@@ -88,11 +88,15 @@ ${overallSentiment}
 
 STRICT RULES (DO NOT BREAK):
 - Generate a consolidated final feedback summary
-- Minimum 50 words, maximum 100 words
+- The prose portion must be between 80 to 120 words (do NOT count bullet-point words toward this limit)
 - Do NOT mention individual question numbers
-- Do NOT list points or use bullet formatting
 - Do NOT repeat phrases or structures from earlier feedback
-- No headings, no labels, plain text only
+- No headings, no labels
+
+FORMAT:
+- Start with a prose paragraph (80-120 words)
+- Then add 3-5 concise bullet points highlighting specific strengths or areas for improvement
+- Bullet points should use "•" prefix and be on separate lines
 
 Tone Guidelines:
 - POSITIVE: Emphasize overall strengths, consistency, confidence, and readiness
