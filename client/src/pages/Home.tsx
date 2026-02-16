@@ -33,11 +33,11 @@ export default function Home() {
         </div>
 
         <div className="border-t border-border pt-16">
-          <HistoryList />
+          <CollectiveSummary />
         </div>
 
         <div className="border-t border-border pt-16 mt-8">
-          <CollectiveSummary />
+          <HistoryList />
         </div>
       </main>
       
