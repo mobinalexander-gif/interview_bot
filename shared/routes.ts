@@ -28,6 +28,24 @@ export const api = {
       responses: {
         200: z.array(z.custom<typeof feedbackHistory.$inferSelect>()),
       }
+    },
+    collective: {
+      method: "POST" as const,
+      path: "/api/generate-collective-feedback",
+      input: z.object({
+        limit: z.number().default(10),
+      }),
+      responses: {
+        200: z.object({
+          feedback: z.string(),
+        }),
+        400: z.object({
+          message: z.string(),
+        }),
+        500: z.object({
+          message: z.string(),
+        }),
+      },
     }
   },
 };

@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
-import { generateAIFeedback } from "./openai";
+import { generateAIFeedback, generateCollectiveAIFeedback } from "./openai";
 import { createHash } from "crypto";
 
 export async function registerRoutes(
@@ -14,17 +14,12 @@ export async function registerRoutes(
     try {
       const { question, sentiment } = api.feedback.generate.input.parse(req.body);
       
-      // Generate hash for the question
       const questionHash = createHash('sha256').update(question).digest('hex');
-
-      // Get previous feedback for this question to avoid repetition
       const previousHistory = await storage.getFeedbackByHash(questionHash, 5);
       const previousFeedbackTexts = previousHistory.map(h => h.feedback);
 
-      // Generate new feedback
       const feedbackText = await generateAIFeedback(question, sentiment, previousFeedbackTexts);
 
-      // Store the result
       await storage.createFeedback({
         question,
         questionHash,
@@ -36,6 +31,24 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error generating feedback:", error);
       res.status(500).json({ message: "Failed to generate feedback" });
+    }
+  });
+
+  app.post(api.feedback.collective.path, async (req, res) => {
+    try {
+      const { limit } = api.feedback.collective.input.parse(req.body);
+      const history = await storage.getFeedbackHistory();
+      const recentHistory = history.slice(0, limit);
+
+      if (recentHistory.length === 0) {
+        return res.status(400).json({ message: "No feedback history available to summarize." });
+      }
+
+      const collectiveFeedback = await generateCollectiveAIFeedback(recentHistory);
+      res.json({ feedback: collectiveFeedback });
+    } catch (error) {
+      console.error("Error generating collective feedback:", error);
+      res.status(500).json({ message: "Failed to generate collective feedback" });
     }
   });
 

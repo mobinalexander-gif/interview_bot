@@ -68,3 +68,38 @@ export async function generateAIFeedback(
     return `(Fallback) Based on the ${sentiment} sentiment, ensure the answer addresses the core of the question "${question}" with sufficient depth and clarity.`;
   }
 }
+
+export async function generateCollectiveAIFeedback(
+  history: { question: string; feedback: string; sentiment: string }[]
+): Promise<string> {
+  try {
+    const prompt = `You are a senior technical interviewer reviewing a candidate's recent performance across 10 questions.
+    
+    Data:
+    ${history.map((h, i) => `${i + 1}. Question: ${h.question}\n   Sentiment: ${h.sentiment.toUpperCase()}\n   Feedback: ${h.feedback}`).join("\n\n")}
+    
+    Task:
+    Provide a collective summary of the candidate's performance.
+    Identify themes, recurring strengths, and key areas for improvement.
+    
+    Requirements:
+    - Use clear bullet points.
+    - Separate into "Positive Trends" and "Areas for Development".
+    - Be concise but insightful.
+    - Sound professional and constructive.
+    
+    Return only the bulleted feedback.`;
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-5.1",
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0.7,
+      max_completion_tokens: 1000,
+    });
+
+    return response.choices[0].message.content?.trim() || "Unable to generate collective feedback.";
+  } catch (error) {
+    console.error("Collective AI Error:", error);
+    return "Failed to generate collective summary. Please review the individual history items.";
+  }
+}
