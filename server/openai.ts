@@ -73,22 +73,33 @@ export async function generateCollectiveAIFeedback(
   history: { question: string; feedback: string; sentiment: string }[]
 ): Promise<string> {
   try {
-    const prompt = `You are a senior technical interviewer reviewing a candidate's recent performance across 10 questions.
-    
-    Data:
-    ${history.map((h, i) => `${i + 1}. Question: ${h.question}\n   Sentiment: ${h.sentiment.toUpperCase()}\n   Feedback: ${h.feedback}`).join("\n\n")}
-    
-    Task:
-    Provide a collective summary of the candidate's performance.
-    Identify themes, recurring strengths, and key areas for improvement.
-    
-    Requirements:
-    - Use clear bullet points.
-    - Separate into "Positive Trends" and "Areas for Development".
-    - Be concise but insightful.
-    - Sound professional and constructive.
-    
-    Return only the bulleted feedback.`;
+    const questionPoints = history.map((h, i) => `${h.question}: ${h.sentiment.toUpperCase()}`).join("\n");
+    const overallSentiment = history.filter(h => h.sentiment === "positive").length >= history.filter(h => h.sentiment === "negative").length ? "POSITIVE" : "NEGATIVE";
+
+    const prompt = `You are a senior technical interviewer providing final interview feedback.
+
+Interview Coverage:
+Below are summarized points from the last 10 interview questions answered by the candidate:
+
+${questionPoints}
+
+Final Evaluation:
+${overallSentiment}
+
+STRICT RULES (DO NOT BREAK):
+- Generate a consolidated final feedback summary
+- Minimum 50 words, maximum 100 words
+- Do NOT mention individual question numbers
+- Do NOT list points or use bullet formatting
+- Do NOT repeat phrases or structures from earlier feedback
+- No headings, no labels, plain text only
+
+Tone Guidelines:
+- POSITIVE: Emphasize overall strengths, consistency, confidence, and readiness
+- NEGATIVE: Emphasize overall gaps, missing depth, patterns of weakness, and improvement areas
+- Feedback must sound like an end-of-interview verdict from an experienced interviewer
+
+Return only the final feedback text.`;
 
     const response = await openai.chat.completions.create({
       model: "gpt-5.1",
