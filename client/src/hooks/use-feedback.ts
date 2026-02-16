@@ -53,3 +53,31 @@ export function useGenerateFeedback() {
     },
   });
 }
+
+export function useCollectiveFeedback() {
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (limit: number = 10) => {
+      const res = await fetch(api.feedback.collective.path, {
+        method: api.feedback.collective.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ limit }),
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || "Failed to generate collective feedback");
+      }
+
+      return api.feedback.collective.responses[200].parse(await res.json());
+    },
+    onError: (error: Error) => {
+      toast({
+        variant: "destructive",
+        title: "Summary Failed",
+        description: error.message,
+      });
+    },
+  });
+}

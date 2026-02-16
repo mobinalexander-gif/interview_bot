@@ -39,6 +39,7 @@ export function FeedbackForm({ onSuccess }: FeedbackFormProps) {
             Interview Question
           </label>
           <textarea
+            data-testid="input-question"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="e.g., Tell me about a time you faced a significant challenge at work..."
@@ -52,6 +53,7 @@ export function FeedbackForm({ onSuccess }: FeedbackFormProps) {
           </label>
           <div className="grid grid-cols-2 gap-4">
             <button
+              data-testid="button-positive"
               type="button"
               onClick={() => setSentiment("positive")}
               className={clsx(
@@ -76,6 +78,7 @@ export function FeedbackForm({ onSuccess }: FeedbackFormProps) {
             </button>
 
             <button
+              data-testid="button-negative"
               type="button"
               onClick={() => setSentiment("negative")}
               className={clsx(
@@ -102,6 +105,7 @@ export function FeedbackForm({ onSuccess }: FeedbackFormProps) {
         </div>
 
         <button
+          data-testid="button-submit-feedback"
           type="submit"
           disabled={!question || !sentiment || generateMutation.isPending}
           className="w-full relative overflow-hidden group px-6 py-4 rounded-xl bg-primary text-primary-foreground font-semibold text-lg shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none transition-all duration-300"

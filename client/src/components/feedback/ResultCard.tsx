@@ -27,7 +27,7 @@ export function ResultCard({ feedback }: ResultCardProps) {
           transition={{ duration: 0.4, ease: "easeOut" }}
           className="h-full"
         >
-          <div className="h-full glass-card rounded-2xl p-8 border-l-4 border-l-primary relative overflow-hidden group">
+          <div data-testid="card-result" className="h-full glass-card rounded-2xl p-8 border-l-4 border-l-primary relative overflow-hidden group">
             <div className="absolute top-0 right-0 p-4 opacity-0 group-hover:opacity-100 transition-opacity">
               <button
                 onClick={handleCopy}
@@ -49,7 +49,7 @@ export function ResultCard({ feedback }: ResultCardProps) {
             </div>
 
             <div className="prose prose-stone dark:prose-invert max-w-none">
-              <p className="text-lg leading-relaxed text-foreground/90 whitespace-pre-wrap">
+              <p data-testid="text-feedback-result" className="text-lg leading-relaxed text-foreground/90 whitespace-pre-wrap">
                 {feedback}
               </p>
             </div>

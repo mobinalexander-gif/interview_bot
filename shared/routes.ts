@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { insertFeedbackSchema, feedbackHistory } from "./schema";
+import { insertFeedbackSchema, feedbackHistory, type GenerateFeedbackRequest } from "./schema";
+
+export type { GenerateFeedbackRequest };
 
 export const api = {
   feedback: {

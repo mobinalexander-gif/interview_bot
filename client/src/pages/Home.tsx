@@ -3,6 +3,7 @@ import { Header } from "@/components/layout/Header";
 import { FeedbackForm } from "@/components/feedback/FeedbackForm";
 import { ResultCard } from "@/components/feedback/ResultCard";
 import { HistoryList } from "@/components/feedback/HistoryList";
+import { CollectiveSummary } from "@/components/feedback/CollectiveSummary";
 
 export default function Home() {
   const [currentFeedback, setCurrentFeedback] = useState<string | null>(null);
@@ -33,6 +34,10 @@ export default function Home() {
 
         <div className="border-t border-border pt-16">
           <HistoryList />
+        </div>
+
+        <div className="border-t border-border pt-16 mt-8">
+          <CollectiveSummary />
         </div>
       </main>
       
