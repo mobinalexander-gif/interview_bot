@@ -36,6 +36,7 @@ export const api = {
       path: "/api/generate-collective-feedback",
       input: z.object({
         limit: z.number().default(10),
+        sentiment: z.enum(["positive", "negative"]),
       }),
       responses: {
         200: z.object({

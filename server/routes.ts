@@ -36,7 +36,7 @@ export async function registerRoutes(
 
   app.post(api.feedback.collective.path, async (req, res) => {
     try {
-      const { limit } = api.feedback.collective.input.parse(req.body);
+      const { limit, sentiment } = api.feedback.collective.input.parse(req.body);
       const history = await storage.getFeedbackHistory();
       const recentHistory = history.slice(0, limit);
 
@@ -47,7 +47,7 @@ export async function registerRoutes(
       const previousSummaries = await storage.getRecentCollectiveSummaries(10);
       const previousSummaryTexts = previousSummaries.map(s => s.summary);
 
-      const collectiveFeedback = await generateCollectiveAIFeedback(recentHistory, previousSummaryTexts);
+      const collectiveFeedback = await generateCollectiveAIFeedback(recentHistory, previousSummaryTexts, sentiment);
 
       await storage.createCollectiveSummary(collectiveFeedback);
 

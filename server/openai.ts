@@ -71,11 +71,11 @@ export async function generateAIFeedback(
 
 export async function generateCollectiveAIFeedback(
   history: { question: string; feedback: string; sentiment: string }[],
-  previousSummaries: string[]
+  previousSummaries: string[],
+  sentiment: "positive" | "negative"
 ): Promise<string> {
   try {
     const questionPoints = history.map((h, i) => `${h.question}: ${h.sentiment.toUpperCase()}`).join("\n");
-    const overallSentiment = history.filter(h => h.sentiment === "positive").length >= history.filter(h => h.sentiment === "negative").length ? "POSITIVE" : "NEGATIVE";
 
     const avoidSection = previousSummaries.length > 0
       ? `\nPREVIOUS SUMMARIES (DO NOT reuse similar sentences, statements, or bullet points from these):\n${previousSummaries.map((s, i) => `--- Summary ${i + 1} ---\n${s}`).join("\n\n")}\n`
@@ -89,7 +89,7 @@ Below are summarized points from the last 10 interview questions answered by the
 ${questionPoints}
 
 Final Evaluation:
-${overallSentiment}
+${sentiment.toUpperCase()}
 ${avoidSection}
 STRICT RULES (DO NOT BREAK):
 - Generate a consolidated final feedback summary

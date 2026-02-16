@@ -58,11 +58,11 @@ export function useCollectiveFeedback() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async (limit: number = 10) => {
+    mutationFn: async (data: { limit?: number; sentiment: "positive" | "negative" }) => {
       const res = await fetch(api.feedback.collective.path, {
         method: api.feedback.collective.method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ limit }),
+        body: JSON.stringify({ limit: data.limit ?? 10, sentiment: data.sentiment }),
       });
 
       if (!res.ok) {
