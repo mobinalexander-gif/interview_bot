@@ -70,11 +70,16 @@ export async function generateAIFeedback(
 }
 
 export async function generateCollectiveAIFeedback(
-  history: { question: string; feedback: string; sentiment: string }[]
+  history: { question: string; feedback: string; sentiment: string }[],
+  previousSummaries: string[]
 ): Promise<string> {
   try {
     const questionPoints = history.map((h, i) => `${h.question}: ${h.sentiment.toUpperCase()}`).join("\n");
     const overallSentiment = history.filter(h => h.sentiment === "positive").length >= history.filter(h => h.sentiment === "negative").length ? "POSITIVE" : "NEGATIVE";
+
+    const avoidSection = previousSummaries.length > 0
+      ? `\nPREVIOUS SUMMARIES (DO NOT reuse similar sentences, statements, or bullet points from these):\n${previousSummaries.map((s, i) => `--- Summary ${i + 1} ---\n${s}`).join("\n\n")}\n`
+      : "";
 
     const prompt = `You are a senior technical interviewer providing final interview feedback.
 
@@ -85,18 +90,20 @@ ${questionPoints}
 
 Final Evaluation:
 ${overallSentiment}
-
+${avoidSection}
 STRICT RULES (DO NOT BREAK):
 - Generate a consolidated final feedback summary
 - The prose portion must be between 80 to 120 words (do NOT count bullet-point words toward this limit)
 - Do NOT mention individual question numbers
-- Do NOT repeat phrases or structures from earlier feedback
+- Do NOT repeat or paraphrase any sentence, phrase, or bullet point from the previous summaries listed above
+- Use fresh vocabulary, different sentence structures, and new angles each time
 - No headings, no labels
 
 FORMAT:
 - Start with a prose paragraph (80-120 words)
 - Then add 3-5 concise bullet points highlighting specific strengths or areas for improvement
 - Bullet points should use "•" prefix and be on separate lines
+- Each bullet point must be unique and not overlap with bullets from previous summaries
 
 Tone Guidelines:
 - POSITIVE: Emphasize overall strengths, consistency, confidence, and readiness

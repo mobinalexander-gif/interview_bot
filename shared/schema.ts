@@ -19,6 +19,14 @@ export const insertFeedbackSchema = createInsertSchema(feedbackHistory).omit({
 export type FeedbackHistory = typeof feedbackHistory.$inferSelect;
 export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
 
+export const collectiveSummaries = pgTable("collective_summaries", {
+  id: serial("id").primaryKey(),
+  summary: text("summary").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export type CollectiveSummary = typeof collectiveSummaries.$inferSelect;
+
 export type GenerateFeedbackRequest = {
   question: string;
   sentiment: "positive" | "negative";

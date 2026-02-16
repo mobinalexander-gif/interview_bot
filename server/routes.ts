@@ -44,7 +44,13 @@ export async function registerRoutes(
         return res.status(400).json({ message: "No feedback history available to summarize." });
       }
 
-      const collectiveFeedback = await generateCollectiveAIFeedback(recentHistory);
+      const previousSummaries = await storage.getRecentCollectiveSummaries(10);
+      const previousSummaryTexts = previousSummaries.map(s => s.summary);
+
+      const collectiveFeedback = await generateCollectiveAIFeedback(recentHistory, previousSummaryTexts);
+
+      await storage.createCollectiveSummary(collectiveFeedback);
+
       res.json({ feedback: collectiveFeedback });
     } catch (error) {
       console.error("Error generating collective feedback:", error);

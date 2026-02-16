@@ -1,11 +1,13 @@
 import { db } from "./db";
-import { feedbackHistory, type InsertFeedback, type FeedbackHistory } from "@shared/schema";
+import { feedbackHistory, collectiveSummaries, type InsertFeedback, type FeedbackHistory, type CollectiveSummary } from "@shared/schema";
 import { eq, desc } from "drizzle-orm";
 
 export interface IStorage {
   getFeedbackHistory(): Promise<FeedbackHistory[]>;
   getFeedbackByHash(questionHash: string, limit?: number): Promise<FeedbackHistory[]>;
   createFeedback(feedback: InsertFeedback): Promise<FeedbackHistory>;
+  getRecentCollectiveSummaries(limit?: number): Promise<CollectiveSummary[]>;
+  createCollectiveSummary(summary: string): Promise<CollectiveSummary>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -24,6 +26,18 @@ export class DatabaseStorage implements IStorage {
   async createFeedback(insertFeedback: InsertFeedback): Promise<FeedbackHistory> {
     const [feedback] = await db.insert(feedbackHistory).values(insertFeedback).returning();
     return feedback;
+  }
+
+  async getRecentCollectiveSummaries(limit: number = 10): Promise<CollectiveSummary[]> {
+    return await db.select()
+      .from(collectiveSummaries)
+      .orderBy(desc(collectiveSummaries.createdAt))
+      .limit(limit);
+  }
+
+  async createCollectiveSummary(summary: string): Promise<CollectiveSummary> {
+    const [result] = await db.insert(collectiveSummaries).values({ summary }).returning();
+    return result;
   }
 }
 
