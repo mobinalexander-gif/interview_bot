@@ -4,11 +4,50 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { generateAIFeedback, generateCollectiveAIFeedback } from "./openai";
 import { createHash } from "crypto";
+import fs from "fs";
+import path from "path";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+
+  app.use('/api', (req, res, next) => {
+    res.header('Access-Control-Allow-Origin', '*');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.header('Access-Control-Allow-Headers', 'Content-Type');
+    if (req.method === 'OPTIONS') {
+      return res.sendStatus(200);
+    }
+    next();
+  });
+
+  app.get('/api/bookmarklet.js', (req, res) => {
+    const protocol = req.headers['x-forwarded-proto'] || req.protocol;
+    const host = req.headers['x-forwarded-host'] || req.headers.host;
+    const apiBase = `${protocol}://${host}`;
+
+    const candidates = [
+      path.resolve(process.cwd(), 'client', 'public', 'reviewai-inject.js'),
+      path.resolve(process.cwd(), 'dist', 'public', 'reviewai-inject.js'),
+    ];
+
+    let script = '';
+    for (const p of candidates) {
+      try {
+        script = fs.readFileSync(p, 'utf-8');
+        break;
+      } catch {}
+    }
+
+    if (!script) {
+      return res.status(404).json({ message: 'Inject script not found' });
+    }
+
+    script = script.replace('__API_BASE__', apiBase);
+    res.type('application/javascript');
+    res.send(script);
+  });
 
   app.post(api.feedback.generate.path, async (req, res) => {
     try {

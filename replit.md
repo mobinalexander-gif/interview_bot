@@ -4,6 +4,8 @@
 AI-powered interview feedback tool that helps interviewers craft professional, constructive evaluations. Users enter interview questions and candidate response sentiments (positive/negative), and the app generates tailored feedback using OpenAI.
 
 ## Recent Changes
+- 2026-02-18: Added bookmarklet/injectable tool - serves `reviewai-inject.js` via `/api/bookmarklet.js`, new `/tools` page with install instructions
+- 2026-02-18: Added CORS headers to all `/api` routes for cross-origin bookmarklet usage
 - 2026-02-16: Added Collective Summary feature (frontend UI + hook) to generate consolidated interview summaries from recent history
 - 2026-02-16: Added data-testid attributes to interactive elements for testing
 - 2026-02-16: Fixed GenerateFeedbackRequest type re-export from shared/routes.ts
@@ -27,6 +29,7 @@ server/
   openai.ts       - AI feedback generation logic
 client/src/
   pages/Home.tsx  - Main page
+  pages/Tools.tsx - Bookmarklet install page
   components/
     feedback/     - FeedbackForm, ResultCard, HistoryList, CollectiveSummary
     layout/       - Header
@@ -39,11 +42,13 @@ client/src/
 2. **History**: View past feedback entries with sentiment badges
 3. **Collective Summary**: Generate a consolidated summary from recent feedback history
 4. **Deduplication**: Uses question hashing to avoid repeating similar feedback
+5. **Bookmarklet Tool**: Injectable script that adds AI feedback controls to external interview pages
 
 ### API Endpoints
 - `GET /api/feedback-history` - Fetch all feedback entries
 - `POST /api/generate-feedback` - Generate single feedback (body: { question, sentiment })
 - `POST /api/generate-collective-feedback` - Generate consolidated summary (body: { limit })
+- `GET /api/bookmarklet.js` - Serves injectable script with dynamic API base URL
 
 ## User Preferences
 - Uses glass-card styling pattern for cards
