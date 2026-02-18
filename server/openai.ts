@@ -79,13 +79,15 @@ export async function analyzeScreenshot(imageBase64: string): Promise<{ question
           content: [
             {
               type: "text",
-              text: `You are analyzing a screenshot of an interview feedback page. Extract all interview questions visible on the screen.
+              text: `You are analyzing a screenshot of an interview or assessment page. Extract all interview questions visible on the screen.
 
 RULES:
 - Return ONLY the interview questions as a JSON array of strings
-- Each string should be the full question text
+- Each string should be the EXACT full question text as it appears on screen
+- Copy the question text verbatim — do not paraphrase, reword, or add punctuation
 - Ignore any UI elements, buttons, labels, ratings, or non-question text
 - Ignore headings like "Interview Feedback", "Questions", etc.
+- Ignore answer text, candidate responses, or feedback text
 - If no questions are found, return an empty array
 - Do NOT include any markdown formatting or code blocks
 
@@ -122,6 +124,35 @@ Return format: {"questions": ["question 1 text", "question 2 text", ...]}`
   }
 }
 
+function normalizeQuestion(q: string): string {
+  return q.trim().toLowerCase()
+    .replace(/[?.!,;:'"]+$/g, "")
+    .replace(/[?.!,;:'"]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function similarity(a: string, b: string): number {
+  const arrA = normalizeQuestion(a).split(" ").filter(w => w.length > 2);
+  const arrB = normalizeQuestion(b).split(" ").filter(w => w.length > 2);
+  if (arrA.length === 0 || arrB.length === 0) return 0;
+  const setB = new Set(arrB);
+  let overlap = 0;
+  arrA.forEach(w => { if (setB.has(w)) overlap++; });
+  return overlap / Math.max(arrA.length, arrB.length);
+}
+
+function isDuplicateQuestion(candidate: string, existing: string[]): boolean {
+  const normCandidate = normalizeQuestion(candidate);
+  for (const e of existing) {
+    const normExisting = normalizeQuestion(e);
+    if (normCandidate === normExisting) return true;
+    if (normCandidate.includes(normExisting) || normExisting.includes(normCandidate)) return true;
+    if (similarity(candidate, e) >= 0.7) return true;
+  }
+  return false;
+}
+
 export async function analyzeMultipleScreenshots(imagesBase64: string[]): Promise<{ questions: string[] }> {
   const allQuestions: string[] = [];
 
@@ -131,13 +162,10 @@ export async function analyzeMultipleScreenshots(imagesBase64: string[]): Promis
 
   for (const result of results) {
     for (const q of result.questions) {
-      const normalized = q.trim().toLowerCase().replace(/[?.!,;:]+$/g, "").replace(/\s+/g, " ");
-      const isDuplicate = allQuestions.some((existing) => {
-        const existingNorm = existing.trim().toLowerCase().replace(/[?.!,;:]+$/g, "").replace(/\s+/g, " ");
-        return existingNorm === normalized;
-      });
-      if (!isDuplicate) {
-        allQuestions.push(q.trim());
+      const trimmed = q.trim();
+      if (trimmed.length === 0) continue;
+      if (!isDuplicateQuestion(trimmed, allQuestions)) {
+        allQuestions.push(trimmed);
       }
     }
   }
