@@ -16,7 +16,7 @@ export function Header() {
         
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-muted-foreground">
           <Link href="/" className="hover:text-primary transition-colors">Generator</Link>
-          <Link href="/tools" className="hover:text-primary transition-colors" data-testid="link-tools">Assistant</Link>
+          <Link href="/tools" className="hover:text-primary transition-colors" data-testid="link-tools">Screen Reader</Link>
           <a href="#history" className="hover:text-primary transition-colors">History</a>
         </nav>
 

@@ -69,6 +69,59 @@ export async function generateAIFeedback(
   }
 }
 
+export async function analyzeScreenshot(imageBase64: string): Promise<{ questions: string[] }> {
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-5.1",
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: `You are analyzing a screenshot of an interview feedback page. Extract all interview questions visible on the screen.
+
+RULES:
+- Return ONLY the interview questions as a JSON array of strings
+- Each string should be the full question text
+- Ignore any UI elements, buttons, labels, ratings, or non-question text
+- Ignore headings like "Interview Feedback", "Questions", etc.
+- If no questions are found, return an empty array
+- Do NOT include any markdown formatting or code blocks
+
+Return format: {"questions": ["question 1 text", "question 2 text", ...]}`
+            },
+            {
+              type: "image_url",
+              image_url: {
+                url: `data:image/png;base64,${imageBase64}`,
+              },
+            },
+          ],
+        },
+      ],
+      max_completion_tokens: 2000,
+      response_format: { type: "json_object" },
+    });
+
+    const content = response.choices[0].message.content?.trim() || '{"questions": []}';
+    try {
+      const cleaned = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      const parsed = JSON.parse(cleaned);
+      return { questions: Array.isArray(parsed.questions) ? parsed.questions : [] };
+    } catch {
+      const matches = content.match(/"([^"]{15,})"/g);
+      if (matches && matches.length > 0) {
+        return { questions: matches.map(m => m.replace(/^"|"$/g, '')) };
+      }
+      return { questions: [] };
+    }
+  } catch (error) {
+    console.error("Vision API Error:", error);
+    throw new Error("Failed to analyze screenshot");
+  }
+}
+
 export async function generateCollectiveAIFeedback(
   history: { question: string; feedback: string; sentiment: string }[],
   previousSummaries: string[],

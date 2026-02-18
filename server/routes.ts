@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
-import { generateAIFeedback, generateCollectiveAIFeedback } from "./openai";
+import { generateAIFeedback, generateCollectiveAIFeedback, analyzeScreenshot } from "./openai";
 import { createHash } from "crypto";
 import fs from "fs";
 import path from "path";
@@ -47,6 +47,21 @@ export async function registerRoutes(
     script = script.replace('__API_BASE__', apiBase);
     res.type('application/javascript');
     res.send(script);
+  });
+
+  app.post('/api/analyze-screenshot', async (req, res) => {
+    try {
+      const { image } = req.body;
+      if (!image || typeof image !== 'string') {
+        return res.status(400).json({ message: 'Missing image data' });
+      }
+      const base64Data = image.replace(/^data:image\/\w+;base64,/, '');
+      const result = await analyzeScreenshot(base64Data);
+      res.json(result);
+    } catch (error) {
+      console.error("Screenshot analysis error:", error);
+      res.status(500).json({ message: "Failed to analyze screenshot" });
+    }
   });
 
   app.post(api.feedback.generate.path, async (req, res) => {
