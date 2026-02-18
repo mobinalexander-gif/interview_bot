@@ -4,7 +4,7 @@
 AI-powered interview feedback tool that helps interviewers craft professional, constructive evaluations. Users enter interview questions and candidate response sentiments (positive/negative), and the app generates tailored feedback using OpenAI.
 
 ## Recent Changes
-- 2026-02-18: Upgraded Screen Reader to 5-second recording mode - captures frames every second while user scrolls, then analyzes all frames and deduplicates questions
+- 2026-02-18: Upgraded Screen Reader to 10-second recording mode - captures frames every second while user scrolls, then analyzes all frames and deduplicates questions
 - 2026-02-18: Added `/api/analyze-screenshots` endpoint (plural) that accepts multiple images, analyzes each with vision API, and returns deduplicated questions
 - 2026-02-18: Added recording UI with countdown timer, frame counter, and red recording border indicator
 - 2026-02-18: Replaced bookmarklet with Screen Reader tool - uses browser screen sharing + OpenAI vision to read interview questions from screenshots

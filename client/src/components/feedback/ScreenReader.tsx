@@ -27,7 +27,7 @@ interface DetectedQuestion {
   copied: boolean;
 }
 
-const RECORD_DURATION = 5;
+const RECORD_DURATION = 10;
 const CAPTURE_INTERVAL = 1000;
 
 export function ScreenReader() {
@@ -317,7 +317,7 @@ export function ScreenReader() {
               Share Your Interview Page
             </h3>
             <p className="text-sm text-muted-foreground max-w-md mx-auto mb-6">
-              Share the tab with your interview page, then record for 5 seconds while scrolling.
+              Share the tab with your interview page, then record for 10 seconds while scrolling.
               AI will read all questions from every captured frame.
             </p>
             <Button
@@ -350,7 +350,7 @@ export function ScreenReader() {
             </div>
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <p className="text-sm text-muted-foreground">
-                Navigate to the questions, then hit Record. Scroll through them during the 5-second recording.
+                Navigate to the questions, then hit Record. Scroll through them during the 10-second recording.
               </p>
               <div className="flex items-center gap-2">
                 <Button
@@ -367,7 +367,7 @@ export function ScreenReader() {
                   className="gap-2"
                 >
                   <Circle className="size-4 fill-current" />
-                  Record (5s)
+                  Record (10s)
                 </Button>
               </div>
             </div>
