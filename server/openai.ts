@@ -83,7 +83,8 @@ export async function analyzeScreenshot(imageBase64: string): Promise<{ question
 
 RULES:
 - Return ONLY the interview questions as a JSON array of strings
-- Each string should be the EXACT full question text as it appears on screen
+- IMPORTANT: If a question has a serial/question number (e.g. "1.", "Q1", "Question 3"), ALWAYS include it at the start of the string exactly as shown
+- Each string should be the EXACT full question text as it appears on screen, including any leading number
 - Copy the question text verbatim — do not paraphrase, reword, or add punctuation
 - Ignore any UI elements, buttons, labels, ratings, or non-question text
 - Ignore headings like "Interview Feedback", "Questions", etc.
@@ -91,7 +92,11 @@ RULES:
 - If no questions are found, return an empty array
 - Do NOT include any markdown formatting or code blocks
 
-Return format: {"questions": ["question 1 text", "question 2 text", ...]}`
+Examples of expected output:
+{"questions": ["1. Tell me about yourself", "2. What are your strengths?", "3. Describe a challenging project"]}
+{"questions": ["Q1. How do you handle pressure?", "Q2. What motivates you?"]}
+
+Return format: {"questions": ["1. question text", "2. question text", ...]}`
             },
             {
               type: "image_url",
@@ -124,8 +129,17 @@ Return format: {"questions": ["question 1 text", "question 2 text", ...]}`
   }
 }
 
+function stripSerialNumber(q: string): string {
+  return q.replace(/^\s*(Q?\d+[\.\)\-:]\s*)/i, "").trim();
+}
+
+function extractSerialNumber(q: string): number {
+  const match = q.match(/^\s*Q?(\d+)[\.\)\-:]/i);
+  return match ? parseInt(match[1], 10) : Infinity;
+}
+
 function normalizeQuestion(q: string): string {
-  return q.trim().toLowerCase()
+  return stripSerialNumber(q).toLowerCase()
     .replace(/[?.!,;:'"]+$/g, "")
     .replace(/[?.!,;:'"]+/g, " ")
     .replace(/\s+/g, " ")
@@ -169,6 +183,8 @@ export async function analyzeMultipleScreenshots(imagesBase64: string[]): Promis
       }
     }
   }
+
+  allQuestions.sort((a, b) => extractSerialNumber(a) - extractSerialNumber(b));
 
   return { questions: allQuestions };
 }
