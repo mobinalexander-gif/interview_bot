@@ -122,6 +122,29 @@ Return format: {"questions": ["question 1 text", "question 2 text", ...]}`
   }
 }
 
+export async function analyzeMultipleScreenshots(imagesBase64: string[]): Promise<{ questions: string[] }> {
+  const allQuestions: string[] = [];
+
+  const results = await Promise.all(
+    imagesBase64.map((img) => analyzeScreenshot(img).catch(() => ({ questions: [] })))
+  );
+
+  for (const result of results) {
+    for (const q of result.questions) {
+      const normalized = q.trim().toLowerCase().replace(/[?.!,;:]+$/g, "").replace(/\s+/g, " ");
+      const isDuplicate = allQuestions.some((existing) => {
+        const existingNorm = existing.trim().toLowerCase().replace(/[?.!,;:]+$/g, "").replace(/\s+/g, " ");
+        return existingNorm === normalized;
+      });
+      if (!isDuplicate) {
+        allQuestions.push(q.trim());
+      }
+    }
+  }
+
+  return { questions: allQuestions };
+}
+
 export async function generateCollectiveAIFeedback(
   history: { question: string; feedback: string; sentiment: string }[],
   previousSummaries: string[],

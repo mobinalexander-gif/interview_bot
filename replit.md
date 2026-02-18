@@ -4,9 +4,11 @@
 AI-powered interview feedback tool that helps interviewers craft professional, constructive evaluations. Users enter interview questions and candidate response sentiments (positive/negative), and the app generates tailored feedback using OpenAI.
 
 ## Recent Changes
+- 2026-02-18: Upgraded Screen Reader to 5-second recording mode - captures frames every second while user scrolls, then analyzes all frames and deduplicates questions
+- 2026-02-18: Added `/api/analyze-screenshots` endpoint (plural) that accepts multiple images, analyzes each with vision API, and returns deduplicated questions
+- 2026-02-18: Added recording UI with countdown timer, frame counter, and red recording border indicator
 - 2026-02-18: Replaced bookmarklet with Screen Reader tool - uses browser screen sharing + OpenAI vision to read interview questions from screenshots
 - 2026-02-18: Added `/api/analyze-screenshot` endpoint using OpenAI vision API (gpt-5.1 with image input)
-- 2026-02-18: Added ScreenReader component with screen capture, question detection, sentiment controls, and copy-paste feedback
 - 2026-02-18: Increased Express body limit to 50mb for screenshot payloads
 - 2026-02-18: Added CORS headers to all `/api` routes
 - 2026-02-16: Added Collective Summary feature (frontend UI + hook) to generate consolidated interview summaries from recent history
@@ -51,7 +53,8 @@ client/src/
 - `GET /api/feedback-history` - Fetch all feedback entries
 - `POST /api/generate-feedback` - Generate single feedback (body: { question, sentiment })
 - `POST /api/generate-collective-feedback` - Generate consolidated summary (body: { limit })
-- `POST /api/analyze-screenshot` - Vision API to extract questions from screenshot (body: { image: base64 })
+- `POST /api/analyze-screenshot` - Vision API to extract questions from single screenshot (body: { image: base64 })
+- `POST /api/analyze-screenshots` - Vision API to extract questions from multiple frames with deduplication (body: { images: base64[] })
 - `GET /api/bookmarklet.js` - Legacy: serves injectable script with dynamic API base URL
 
 ## User Preferences

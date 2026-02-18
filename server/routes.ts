@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
-import { generateAIFeedback, generateCollectiveAIFeedback, analyzeScreenshot } from "./openai";
+import { generateAIFeedback, generateCollectiveAIFeedback, analyzeScreenshot, analyzeMultipleScreenshots } from "./openai";
 import { createHash } from "crypto";
 import fs from "fs";
 import path from "path";
@@ -61,6 +61,21 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Screenshot analysis error:", error);
       res.status(500).json({ message: "Failed to analyze screenshot" });
+    }
+  });
+
+  app.post('/api/analyze-screenshots', async (req, res) => {
+    try {
+      const { images } = req.body;
+      if (!images || !Array.isArray(images) || images.length === 0) {
+        return res.status(400).json({ message: 'Missing images array' });
+      }
+      const base64Images = images.map((img: string) => img.replace(/^data:image\/\w+;base64,/, ''));
+      const result = await analyzeMultipleScreenshots(base64Images);
+      res.json(result);
+    } catch (error) {
+      console.error("Multi-screenshot analysis error:", error);
+      res.status(500).json({ message: "Failed to analyze screenshots" });
     }
   });
 

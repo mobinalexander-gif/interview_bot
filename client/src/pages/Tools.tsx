@@ -1,7 +1,7 @@
 import { Header } from "@/components/layout/Header";
 import { Card } from "@/components/ui/card";
 import { ScreenReader } from "@/components/feedback/ScreenReader";
-import { Monitor, Camera, ThumbsUp, ThumbsDown, Copy, Zap } from "lucide-react";
+import { Monitor, Circle, ThumbsUp, ThumbsDown, Copy, Zap } from "lucide-react";
 
 export default function Tools() {
   return (
@@ -43,10 +43,10 @@ export default function Tools() {
                 <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">2</div>
                 <div>
                   <p className="font-medium text-foreground flex items-center gap-2">
-                    Capture & analyze
-                    <Camera className="size-4 text-muted-foreground" />
+                    Record & scroll
+                    <Circle className="size-4 text-muted-foreground" />
                   </p>
-                  <p className="text-sm text-muted-foreground">Take a screenshot when you see the questions. AI will read and extract them automatically.</p>
+                  <p className="text-sm text-muted-foreground">Hit "Record (5s)" and scroll through all the questions. Frames are captured every second so nothing is missed.</p>
                 </div>
               </div>
               <div className="flex items-start gap-4">
