@@ -4,6 +4,9 @@
 AI-powered interview feedback tool that helps interviewers craft professional, constructive evaluations. Users enter interview questions and candidate response sentiments (positive/negative), and the app generates tailored feedback using OpenAI.
 
 ## Recent Changes
+- 2026-02-18: Added Session Summary feature to Screen Reader - generates collective feedback (75-125 words + 5 bullet points) from all rated questions in a session
+- 2026-02-18: Auto-generate feedback on thumbs up/down click - removed separate Generate button from Screen Reader
+- 2026-02-18: Added `/api/session-collective-feedback` endpoint for session-scoped collective feedback
 - 2026-02-18: Upgraded Screen Reader to 10-second recording mode - captures frames every second while user scrolls, then analyzes all frames and deduplicates questions
 - 2026-02-18: Added `/api/analyze-screenshots` endpoint (plural) that accepts multiple images, analyzes each with vision API, and returns deduplicated questions
 - 2026-02-18: Added recording UI with countdown timer, frame counter, and red recording border indicator

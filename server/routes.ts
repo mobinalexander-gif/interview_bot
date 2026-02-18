@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
-import { generateAIFeedback, generateCollectiveAIFeedback, analyzeScreenshot, analyzeMultipleScreenshots } from "./openai";
+import { generateAIFeedback, generateCollectiveAIFeedback, generateSessionCollectiveFeedback, analyzeScreenshot, analyzeMultipleScreenshots } from "./openai";
 import { createHash } from "crypto";
 import fs from "fs";
 import path from "path";
@@ -76,6 +76,34 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Multi-screenshot analysis error:", error);
       res.status(500).json({ message: "Failed to analyze screenshots" });
+    }
+  });
+
+  app.post('/api/session-collective-feedback', async (req, res) => {
+    try {
+      const { questions } = req.body;
+      if (!questions || !Array.isArray(questions) || questions.length === 0) {
+        return res.status(400).json({ message: 'Missing questions array' });
+      }
+      if (questions.length > 50) {
+        return res.status(400).json({ message: 'Too many questions (max 50)' });
+      }
+      const validQuestions = questions
+        .filter(
+          (q: any) => q.question && typeof q.question === 'string' && (q.sentiment === 'positive' || q.sentiment === 'negative')
+        )
+        .map((q: any) => ({
+          question: String(q.question).slice(0, 500),
+          sentiment: q.sentiment as "positive" | "negative",
+        }));
+      if (validQuestions.length === 0) {
+        return res.status(400).json({ message: 'No valid questions with sentiments provided' });
+      }
+      const feedback = await generateSessionCollectiveFeedback(validQuestions);
+      res.json({ feedback });
+    } catch (error) {
+      console.error("Session collective feedback error:", error);
+      res.status(500).json({ message: "Failed to generate session collective feedback" });
     }
   });
 

@@ -201,3 +201,47 @@ Return only the final feedback text.`;
     return "Failed to generate collective summary. Please review the individual history items.";
   }
 }
+
+export async function generateSessionCollectiveFeedback(
+  questions: { question: string; sentiment: "positive" | "negative" }[]
+): Promise<string> {
+  try {
+    const questionLines = questions.map((q, i) => `${i + 1}. ${q.question} — ${q.sentiment.toUpperCase()}`).join("\n");
+
+    const positiveCount = questions.filter(q => q.sentiment === "positive").length;
+    const negativeCount = questions.filter(q => q.sentiment === "negative").length;
+    const overallTone = positiveCount >= negativeCount ? "leaning positive" : "leaning negative";
+
+    const prompt = `You are a senior technical interviewer writing a consolidated session summary.
+
+The candidate was evaluated on the following questions during this interview session:
+
+${questionLines}
+
+Overall impression: ${overallTone} (${positiveCount} positive, ${negativeCount} negative out of ${questions.length} questions)
+
+STRICT RULES:
+- Write a prose paragraph between 75 and 125 words (do NOT count bullet-point words toward this limit)
+- Then add EXACTLY 5 concise bullet points summarizing key strengths and/or areas for improvement
+- Bullet points use "•" prefix on separate lines
+- Do NOT mention question numbers
+- Do NOT use headings or labels
+- The summary should read as a holistic interview verdict, not a question-by-question recap
+- Reference specific topics from the questions when highlighting strengths or gaps
+- Tone should match the overall impression: praise strengths if positive-leaning, highlight improvement areas if negative-leaning
+
+Return only the feedback text (prose paragraph followed by 5 bullet points).`;
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-5.1",
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0.7,
+      max_completion_tokens: 1000,
+    });
+
+    return response.choices[0].message.content?.trim() || "Unable to generate session summary.";
+  } catch (error) {
+    console.error("Session Collective AI Error:", error);
+    return "Failed to generate session summary. Please try again.";
+  }
+}

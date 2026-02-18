@@ -6,7 +6,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useGenerateFeedback } from "@/hooks/use-feedback";
 import {
   Monitor,
-  Camera,
   Loader2,
   ThumbsUp,
   ThumbsDown,
@@ -16,6 +15,7 @@ import {
   RotateCcw,
   X,
   Circle,
+  FileText,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -38,6 +38,9 @@ export function ScreenReader() {
   const [frameCount, setFrameCount] = useState(0);
   const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
   const [questions, setQuestions] = useState<DetectedQuestion[]>([]);
+  const [collectiveFeedback, setCollectiveFeedback] = useState<string | null>(null);
+  const [isGeneratingCollective, setIsGeneratingCollective] = useState(false);
+  const [collectiveCopied, setCollectiveCopied] = useState(false);
   const streamRef = useRef<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const recordingRef = useRef(false);
@@ -231,24 +234,18 @@ export function ScreenReader() {
     setIsRecording(false);
   }, [clearRecordingTimers]);
 
-  const setSentiment = (index: number, sentiment: "positive" | "negative") => {
-    setQuestions((prev) =>
-      prev.map((q, i) => (i === index ? { ...q, sentiment } : q))
-    );
-  };
-
-  const generateFeedback = async (index: number) => {
-    const q = questions[index];
-    if (!q.sentiment) return;
+  const setSentiment = async (index: number, sentiment: "positive" | "negative") => {
+    const questionText = questions[index]?.text;
+    if (!questionText) return;
 
     setQuestions((prev) =>
-      prev.map((item, i) => (i === index ? { ...item, isGenerating: true } : item))
+      prev.map((q, i) => (i === index ? { ...q, sentiment, isGenerating: true, feedback: null } : q))
     );
 
     try {
       const result = await generateMutation.mutateAsync({
-        question: q.text,
-        sentiment: q.sentiment,
+        question: questionText,
+        sentiment,
       });
 
       setQuestions((prev) =>
@@ -279,13 +276,58 @@ export function ScreenReader() {
     }, 2000);
   };
 
+  const generateCollective = async () => {
+    const ratedQuestions = questions.filter(q => q.sentiment !== null);
+    if (ratedQuestions.length === 0) return;
+
+    setIsGeneratingCollective(true);
+    try {
+      const response = await fetch("/api/session-collective-feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          questions: ratedQuestions.map(q => ({
+            question: q.text,
+            sentiment: q.sentiment,
+          })),
+        }),
+      });
+
+      if (!response.ok) throw new Error("Failed to generate");
+      const result = await response.json();
+      setCollectiveFeedback(result.feedback);
+    } catch {
+      toast({
+        variant: "destructive",
+        title: "Generation Failed",
+        description: "Could not generate the collective summary. Please try again.",
+      });
+    } finally {
+      setIsGeneratingCollective(false);
+    }
+  };
+
+  const copyCollective = () => {
+    if (!collectiveFeedback) return;
+    navigator.clipboard.writeText(collectiveFeedback);
+    setCollectiveCopied(true);
+    setTimeout(() => setCollectiveCopied(false), 2000);
+  };
+
   const reset = () => {
     stopCapture();
     setScreenshotPreview(null);
     setQuestions([]);
+    setCollectiveFeedback(null);
+    setIsGeneratingCollective(false);
+    setCollectiveCopied(false);
     setCountdown(0);
     setFrameCount(0);
   };
+
+  const ratedCount = questions.filter(q => q.sentiment !== null).length;
+  const allQuestionsRated = questions.length > 0 && ratedCount === questions.length;
+  const anyQuestionGenerating = questions.some(q => q.isGenerating);
 
   return (
     <div className="space-y-6">
@@ -504,26 +546,11 @@ export function ScreenReader() {
                       Negative
                     </button>
 
-                    {q.sentiment && !q.feedback && (
-                      <Button
-                        data-testid={`button-generate-${index}`}
-                        size="sm"
-                        disabled={q.isGenerating}
-                        onClick={() => generateFeedback(index)}
-                        className="gap-1.5 ml-auto"
-                      >
-                        {q.isGenerating ? (
-                          <>
-                            <Loader2 className="size-3.5 animate-spin" />
-                            Generating...
-                          </>
-                        ) : (
-                          <>
-                            <Sparkles className="size-3.5" />
-                            Generate
-                          </>
-                        )}
-                      </Button>
+                    {q.isGenerating && (
+                      <span className="flex items-center gap-1.5 text-sm text-muted-foreground ml-auto">
+                        <Loader2 className="size-3.5 animate-spin" />
+                        Generating...
+                      </span>
                     )}
                   </div>
 
@@ -561,6 +588,99 @@ export function ScreenReader() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {questions.length > 0 && (
+        <Card className="p-6 md:p-8">
+          <div className="flex items-center justify-between gap-2 flex-wrap mb-4">
+            <h3 className="text-lg font-display font-bold text-foreground flex items-center gap-2">
+              <FileText className="size-5 text-primary" />
+              Session Summary
+            </h3>
+            {!collectiveFeedback && (
+              <Button
+                data-testid="button-generate-collective"
+                onClick={generateCollective}
+                disabled={isGeneratingCollective || !allQuestionsRated || anyQuestionGenerating}
+                className="gap-2"
+              >
+                {isGeneratingCollective ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" />
+                    Generating Summary...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="size-4" />
+                    Generate Collective Feedback
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
+
+          {!collectiveFeedback && !isGeneratingCollective && (
+            <p className="text-sm text-muted-foreground">
+              {allQuestionsRated
+                ? "All questions rated. Generate a consolidated interview summary with key takeaways."
+                : `Rate all questions above to unlock the summary (${ratedCount}/${questions.length} rated).`}
+            </p>
+          )}
+
+          {isGeneratingCollective && (
+            <div className="text-center py-6">
+              <Loader2 className="size-8 animate-spin text-primary mx-auto mb-3" />
+              <p className="text-sm text-muted-foreground">
+                Generating collective feedback from {ratedCount} rated question{ratedCount !== 1 ? "s" : ""}...
+              </p>
+            </div>
+          )}
+
+          {collectiveFeedback && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="space-y-4"
+            >
+              <div
+                data-testid="text-collective-feedback"
+                className="text-sm text-foreground leading-relaxed whitespace-pre-line"
+              >
+                {collectiveFeedback}
+              </div>
+              <div className="flex items-center gap-2 pt-2 border-t border-border">
+                <Button
+                  data-testid="button-copy-collective"
+                  variant="outline"
+                  onClick={copyCollective}
+                  className="gap-2"
+                >
+                  {collectiveCopied ? (
+                    <>
+                      <Check className="size-4 text-green-500" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="size-4" />
+                      Copy Summary
+                    </>
+                  )}
+                </Button>
+                <Button
+                  data-testid="button-regenerate-collective"
+                  variant="outline"
+                  onClick={generateCollective}
+                  disabled={isGeneratingCollective}
+                  className="gap-2"
+                >
+                  <RotateCcw className="size-4" />
+                  Regenerate
+                </Button>
+              </div>
+            </motion.div>
+          )}
+        </Card>
+      )}
     </div>
   );
 }
