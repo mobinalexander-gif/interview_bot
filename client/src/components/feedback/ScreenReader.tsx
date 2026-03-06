@@ -600,7 +600,7 @@ export function ScreenReader() {
               <Button
                 data-testid="button-generate-collective"
                 onClick={generateCollective}
-                disabled={isGeneratingCollective || !allQuestionsRated || anyQuestionGenerating}
+                disabled={isGeneratingCollective || ratedCount === 0 || anyQuestionGenerating}
                 className="gap-2"
               >
                 {isGeneratingCollective ? (
@@ -620,9 +620,9 @@ export function ScreenReader() {
 
           {!collectiveFeedback && !isGeneratingCollective && (
             <p className="text-sm text-muted-foreground">
-              {allQuestionsRated
-                ? "All questions rated. Generate a consolidated interview summary with key takeaways."
-                : `Rate all questions above to unlock the summary (${ratedCount}/${questions.length} rated).`}
+              {ratedCount === 0
+                ? `Rate at least one question above to unlock the summary (${ratedCount}/${questions.length} rated).`
+                : `Generate a consolidated interview summary from ${ratedCount} rated question${ratedCount !== 1 ? "s" : ""} (${ratedCount}/${questions.length} rated).`}
             </p>
           )}
 
