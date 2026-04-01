@@ -3,6 +3,21 @@ import { Copy, Check, MessageSquareQuote, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { clsx } from "clsx";
 
+async function copyToClipboard(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const el = document.createElement("textarea");
+    el.value = text;
+    el.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none;";
+    document.body.appendChild(el);
+    el.focus();
+    el.select();
+    try { document.execCommand("copy"); } catch {}
+    document.body.removeChild(el);
+  }
+}
+
 interface ResultCardProps {
   feedback: string | null;
 }
@@ -10,9 +25,9 @@ interface ResultCardProps {
 export function ResultCard({ feedback }: ResultCardProps) {
   const [copied, setCopied] = useState(false);
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     if (!feedback) return;
-    navigator.clipboard.writeText(feedback);
+    await copyToClipboard(feedback);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

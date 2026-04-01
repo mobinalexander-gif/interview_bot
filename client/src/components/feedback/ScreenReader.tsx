@@ -19,6 +19,21 @@ import {
 } from "lucide-react";
 import { clsx } from "clsx";
 
+async function copyToClipboard(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const el = document.createElement("textarea");
+    el.value = text;
+    el.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none;";
+    document.body.appendChild(el);
+    el.focus();
+    el.select();
+    try { document.execCommand("copy"); } catch {}
+    document.body.removeChild(el);
+  }
+}
+
 interface DetectedQuestion {
   text: string;
   sentiment: "positive" | "negative" | null;
@@ -184,10 +199,10 @@ export function ScreenReader() {
     }
   };
 
-  const copyFeedback = (index: number) => {
+  const copyFeedback = async (index: number) => {
     const q = questions[index];
     if (!q.feedback) return;
-    navigator.clipboard.writeText(q.feedback);
+    await copyToClipboard(q.feedback);
     setQuestions((prev) => prev.map((item, i) => i === index ? { ...item, copied: true } : item));
     setTimeout(() => {
       setQuestions((prev) => prev.map((item, i) => i === index ? { ...item, copied: false } : item));
@@ -214,9 +229,9 @@ export function ScreenReader() {
     }
   };
 
-  const copyCollective = () => {
+  const copyCollective = async () => {
     if (!collectiveFeedback) return;
-    navigator.clipboard.writeText(collectiveFeedback);
+    await copyToClipboard(collectiveFeedback);
     setCollectiveCopied(true);
     setTimeout(() => setCollectiveCopied(false), 2000);
   };

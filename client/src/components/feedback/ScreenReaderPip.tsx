@@ -246,9 +246,9 @@ export function ScreenReaderPip() {
     } finally { setIsGeneratingCollective(false); }
   };
 
-  const copyCollective = () => {
+  const copyCollective = async () => {
     if (!collectiveFeedback) return;
-    navigator.clipboard.writeText(collectiveFeedback);
+    await copyToClipboard(collectiveFeedback);
     setCollectiveCopied(true);
     setTimeout(() => setCollectiveCopied(false), 2000);
   };

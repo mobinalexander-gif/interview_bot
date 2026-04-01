@@ -5,6 +5,21 @@ import { Loader2, BarChart3, Copy, Check, ThumbsUp, ThumbsDown } from "lucide-re
 import { Button } from "@/components/ui/button";
 import { clsx } from "clsx";
 
+async function copyToClipboard(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const el = document.createElement("textarea");
+    el.value = text;
+    el.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none;";
+    document.body.appendChild(el);
+    el.focus();
+    el.select();
+    try { document.execCommand("copy"); } catch {}
+    document.body.removeChild(el);
+  }
+}
+
 export function CollectiveSummary() {
   const { data: history } = useFeedbackHistory();
   const collectiveMutation = useCollectiveFeedback();
@@ -26,9 +41,9 @@ export function CollectiveSummary() {
     );
   };
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     if (!summary) return;
-    navigator.clipboard.writeText(summary);
+    await copyToClipboard(summary);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
