@@ -73,7 +73,7 @@ export default function ToolsV2() {
                     <Copy className="size-4 text-muted-foreground" />
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    Hold <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-xs">A</kbd> + press <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-xs">1</kbd> to copy Q1's feedback, <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-xs">A+2</kbd> for Q2, etc. Paste straight into the interview page — no clicking needed.
+                    Double-tap <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-xs">aa</kbd> to copy Q1, <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-xs">bb</kbd> for Q2, <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-xs">cc</kbd> for Q3… up to <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-xs">zz</kbd> for Q26. Paste straight into the interview page.
                   </p>
                 </div>
               </div>

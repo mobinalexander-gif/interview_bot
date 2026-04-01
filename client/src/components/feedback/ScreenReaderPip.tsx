@@ -28,8 +28,24 @@ function starToSentiment(stars: number): "positive" | "negative" | "average" {
 }
 
 function shortcutLabel(index: number): string {
-  const key = index === 9 ? "0" : String(index + 1);
-  return `A+${key}`;
+  if (index >= 26) return "";
+  const letter = String.fromCharCode(97 + index);
+  return `${letter}${letter}`;
+}
+
+async function copyToClipboard(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const el = document.createElement("textarea");
+    el.value = text;
+    el.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none;";
+    document.body.appendChild(el);
+    el.focus();
+    el.select();
+    try { document.execCommand("copy"); } catch {}
+    document.body.removeChild(el);
+  }
 }
 
 export function ScreenReaderPip() {
@@ -172,36 +188,35 @@ export function ScreenReaderPip() {
     }
   };
 
-  const copyFeedback = useCallback((index: number) => {
+  const copyFeedback = useCallback(async (index: number) => {
     const q = questions[index];
     if (!q?.feedback) return;
-    navigator.clipboard.writeText(q.feedback);
+    await copyToClipboard(q.feedback);
     setQuestions((prev) => prev.map((item, i) => i === index ? { ...item, copied: true } : item));
     setTimeout(() => setQuestions((prev) => prev.map((item, i) => i === index ? { ...item, copied: false } : item)), 2000);
   }, [questions]);
 
-  const aHeldRef = useRef(false);
+  const lastKeyRef = useRef<{ key: string; time: number } | null>(null);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "a" || e.key === "A") { aHeldRef.current = true; return; }
-      if (!aHeldRef.current) return;
-      const key = e.key;
-      let index = -1;
-      if (key >= "1" && key <= "9") index = parseInt(key) - 1;
-      else if (key === "0") index = 9;
-      if (index >= 0 && index < questions.length && questions[index]?.feedback) {
-        e.preventDefault();
-        copyFeedback(index);
-        toast({ title: `Q${index + 1} Copied`, description: `Feedback copied via A+${key}` });
+      const key = e.key.toLowerCase();
+      if (key < "a" || key > "z") return;
+      const now = Date.now();
+      if (lastKeyRef.current && lastKeyRef.current.key === key && now - lastKeyRef.current.time < 500) {
+        const index = key.charCodeAt(0) - 97;
+        if (index >= 0 && index < questions.length && questions[index]?.feedback) {
+          e.preventDefault();
+          copyFeedback(index);
+          toast({ title: `Q${index + 1} Copied`, description: `Copied via "${key}${key}"` });
+        }
+        lastKeyRef.current = null;
+      } else {
+        lastKeyRef.current = { key, time: now };
       }
     };
-    const onKeyUp = (e: KeyboardEvent) => {
-      if (e.key === "a" || e.key === "A") aHeldRef.current = false;
-    };
     window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
-    return () => { window.removeEventListener("keydown", onKeyDown); window.removeEventListener("keyup", onKeyUp); };
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [questions, copyFeedback, toast]);
 
   const generateCollective = async () => {
@@ -311,7 +326,7 @@ export function ScreenReaderPip() {
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-3">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-foreground">{questions.length} Questions</p>
-              <span className="text-[10px] text-muted-foreground font-mono">Hold A+1–9 to copy</span>
+              <span className="text-[10px] text-muted-foreground font-mono">Double-tap: aa=Q1, bb=Q2…</span>
             </div>
 
             {questions.map((q, index) => (
