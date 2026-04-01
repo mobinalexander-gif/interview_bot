@@ -6,6 +6,8 @@ import { generateAIFeedback, generateCollectiveAIFeedback, generateSessionCollec
 import { createHash } from "crypto";
 import fs from "fs";
 import path from "path";
+import bcrypt from "bcryptjs";
+import { z } from "zod";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -20,6 +22,69 @@ export async function registerRoutes(
       return res.sendStatus(200);
     }
     next();
+  });
+
+  const registerSchema = z.object({
+    email: z.string().email(),
+    name: z.string().min(1),
+    password: z.string().min(8),
+  });
+
+  const loginSchema = z.object({
+    email: z.string().email(),
+    password: z.string().min(1),
+  });
+
+  app.post('/api/auth/register', async (req, res) => {
+    const result = registerSchema.safeParse(req.body);
+    if (!result.success) {
+      return res.status(400).json({ message: result.error.errors[0].message });
+    }
+    const { email, name, password } = result.data;
+    const existing = await storage.getUserByEmail(email);
+    if (existing) {
+      return res.status(409).json({ message: "An account with this email already exists." });
+    }
+    const passwordHash = await bcrypt.hash(password, 12);
+    const user = await storage.createUser(email, name, passwordHash);
+    req.session.userId = user.id;
+    return res.status(201).json({ id: user.id, email: user.email, name: user.name });
+  });
+
+  app.post('/api/auth/login', async (req, res) => {
+    const result = loginSchema.safeParse(req.body);
+    if (!result.success) {
+      return res.status(400).json({ message: result.error.errors[0].message });
+    }
+    const { email, password } = result.data;
+    const user = await storage.getUserByEmail(email);
+    if (!user) {
+      return res.status(401).json({ message: "Invalid email or password." });
+    }
+    const valid = await bcrypt.compare(password, user.passwordHash);
+    if (!valid) {
+      return res.status(401).json({ message: "Invalid email or password." });
+    }
+    req.session.userId = user.id;
+    return res.json({ id: user.id, email: user.email, name: user.name });
+  });
+
+  app.post('/api/auth/logout', (req, res) => {
+    req.session.destroy(() => {
+      res.clearCookie('connect.sid');
+      res.json({ success: true });
+    });
+  });
+
+  app.get('/api/auth/me', async (req, res) => {
+    if (!req.session.userId) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    const user = await storage.getUserById(req.session.userId);
+    if (!user) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    return res.json({ id: user.id, email: user.email, name: user.name });
   });
 
   app.get('/api/bookmarklet.js', (req, res) => {
