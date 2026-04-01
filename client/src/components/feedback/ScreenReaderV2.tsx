@@ -249,18 +249,27 @@ export function ScreenReaderV2() {
   }, [questions]);
 
   const lastKeyRef = useRef<{ key: string; time: number } | null>(null);
+  const questionsRef = useRef(questions);
+  questionsRef.current = questions;
+  const copyFeedbackRef = useRef(copyFeedback);
+  copyFeedbackRef.current = copyFeedback;
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
       const key = e.key.toLowerCase();
       if (key < "a" || key > "z") return;
       const now = Date.now();
       if (lastKeyRef.current && lastKeyRef.current.key === key && now - lastKeyRef.current.time < 500) {
         const index = key.charCodeAt(0) - 97;
-        if (index >= 0 && index < questions.length && questions[index]?.feedback) {
+        const qs = questionsRef.current;
+        if (index >= 0 && index < qs.length && qs[index]?.feedback) {
           e.preventDefault();
-          copyFeedback(index);
-          toast({ title: `Q${index + 1} Copied`, description: `Copied via "${key}${key}"` });
+          copyFeedbackRef.current(index);
+          toastRef.current({ title: `Q${index + 1} Copied`, description: `Copied via "${key}${key}"` });
         }
         lastKeyRef.current = null;
       } else {
@@ -269,7 +278,7 @@ export function ScreenReaderV2() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [questions, copyFeedback, toast]);
+  }, []);
 
   const generateCollective = async () => {
     const ratedQuestions = questions.filter(q => q.sentiment !== null);
@@ -335,11 +344,12 @@ export function ScreenReaderV2() {
       });
 
       pip.document.documentElement.className = document.documentElement.className;
+      pip.document.documentElement.classList.add("dark");
 
       const glassStyle = pip.document.createElement("style");
       glassStyle.textContent = `
         html, body { margin: 0; padding: 0; background: transparent !important; }
-        body { background: rgba(15, 23, 42, 0.82) !important; }
+        body { background: rgba(15, 23, 42, 0.92) !important; color: #f1f5f9 !important; }
       `;
       pip.document.head.appendChild(glassStyle);
 
@@ -593,7 +603,7 @@ export function ScreenReaderV2() {
                           >
                             {q.copied ? <Check className="size-4 text-green-500" /> : <Copy className="size-4" />}
                           </Button>
-                          {index < 10 && (
+                          {index < 26 && (
                             <span className="text-[10px] text-muted-foreground font-mono">
                               {shortcutLabel(index)}
                             </span>

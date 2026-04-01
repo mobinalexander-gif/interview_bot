@@ -197,18 +197,27 @@ export function ScreenReaderPip() {
   }, [questions]);
 
   const lastKeyRef = useRef<{ key: string; time: number } | null>(null);
+  const questionsRef = useRef(questions);
+  questionsRef.current = questions;
+  const copyFeedbackRef = useRef(copyFeedback);
+  copyFeedbackRef.current = copyFeedback;
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
       const key = e.key.toLowerCase();
       if (key < "a" || key > "z") return;
       const now = Date.now();
       if (lastKeyRef.current && lastKeyRef.current.key === key && now - lastKeyRef.current.time < 500) {
         const index = key.charCodeAt(0) - 97;
-        if (index >= 0 && index < questions.length && questions[index]?.feedback) {
+        const qs = questionsRef.current;
+        if (index >= 0 && index < qs.length && qs[index]?.feedback) {
           e.preventDefault();
-          copyFeedback(index);
-          toast({ title: `Q${index + 1} Copied`, description: `Copied via "${key}${key}"` });
+          copyFeedbackRef.current(index);
+          toastRef.current({ title: `Q${index + 1} Copied`, description: `Copied via "${key}${key}"` });
         }
         lastKeyRef.current = null;
       } else {
@@ -217,7 +226,7 @@ export function ScreenReaderPip() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [questions, copyFeedback, toast]);
+  }, []);
 
   const generateCollective = async () => {
     const ratedQuestions = questions.filter(q => q.sentiment !== null);
