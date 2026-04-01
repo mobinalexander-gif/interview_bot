@@ -1,11 +1,14 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { useGenerateFeedback } from "@/hooks/use-feedback";
 import {
   Monitor,
   Loader2,
+  ThumbsUp,
+  ThumbsDown,
   Sparkles,
   Copy,
   Check,
@@ -13,15 +16,12 @@ import {
   X,
   Circle,
   FileText,
-  ExternalLink,
-  Star,
 } from "lucide-react";
 import { clsx } from "clsx";
 
 interface DetectedQuestion {
   text: string;
-  starRating: number | null;
-  sentiment: "positive" | "negative" | "average" | null;
+  sentiment: "positive" | "negative" | null;
   feedback: string | null;
   isGenerating: boolean;
   copied: boolean;
@@ -29,17 +29,6 @@ interface DetectedQuestion {
 
 const RECORD_DURATION = 10;
 const CAPTURE_INTERVAL = 1000;
-
-function starToSentiment(stars: number): "positive" | "negative" | "average" {
-  if (stars <= 2) return "negative";
-  if (stars === 3) return "average";
-  return "positive";
-}
-
-function shortcutLabel(index: number): string {
-  const key = index === 9 ? "0" : String(index + 1);
-  return `Alt+${key}`;
-}
 
 export function ScreenReader() {
   const [isCapturing, setIsCapturing] = useState(false);
@@ -52,17 +41,14 @@ export function ScreenReader() {
   const [collectiveFeedback, setCollectiveFeedback] = useState<string | null>(null);
   const [isGeneratingCollective, setIsGeneratingCollective] = useState(false);
   const [collectiveCopied, setCollectiveCopied] = useState(false);
-
   const streamRef = useRef<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const recordingRef = useRef(false);
   const captureIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const countdownIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const recordTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const questionRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const collectiveRef = useRef<HTMLDivElement | null>(null);
-
   const { toast } = useToast();
+  const generateMutation = useGenerateFeedback();
 
   const clearRecordingTimers = useCallback(() => {
     if (captureIntervalRef.current) { clearInterval(captureIntervalRef.current); captureIntervalRef.current = null; }
@@ -151,7 +137,7 @@ export function ScreenReader() {
       clearRecordingTimers();
       setIsRecording(false);
       if (frames.length === 0) {
-        toast({ variant: "destructive", title: "No Frames Captured", description: "Could not capture any screen frames." });
+        toast({ variant: "destructive", title: "No Frames Captured", description: "Could not capture any screen frames. Make sure the screen is still being shared." });
         return;
       }
       setIsAnalyzing(true);
@@ -165,7 +151,7 @@ export function ScreenReader() {
         const result = await response.json();
         if (result.questions && result.questions.length > 0) {
           setQuestions(result.questions.map((q: string) => ({
-            text: q, starRating: null, sentiment: null, feedback: null, isGenerating: false, copied: false,
+            text: q, sentiment: null, feedback: null, isGenerating: false, copied: false,
           })));
           toast({ title: "Questions Detected", description: `Found ${result.questions.length} question(s) across ${frames.length} frames.` });
         } else {
@@ -186,62 +172,27 @@ export function ScreenReader() {
     setIsRecording(false);
   }, [clearRecordingTimers]);
 
-  const setStarRating = async (index: number, stars: number) => {
+  const setSentiment = async (index: number, sentiment: "positive" | "negative") => {
     const questionText = questions[index]?.text;
     if (!questionText) return;
-    const sentiment = starToSentiment(stars);
-
-    setQuestions((prev) =>
-      prev.map((q, i) => i === index ? { ...q, starRating: stars, sentiment, isGenerating: true, feedback: null } : q)
-    );
-
+    setQuestions((prev) => prev.map((q, i) => i === index ? { ...q, sentiment, isGenerating: true, feedback: null } : q));
     try {
-      const res = await fetch("/api/generate-feedback", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: questionText, sentiment }),
-      });
-      if (!res.ok) throw new Error("Failed");
-      const result = await res.json();
-      setQuestions((prev) =>
-        prev.map((item, i) => i === index ? { ...item, feedback: result.feedback, isGenerating: false } : item)
-      );
-      setTimeout(() => {
-        questionRefs.current[index]?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }, 100);
+      const result = await generateMutation.mutateAsync({ question: questionText, sentiment });
+      setQuestions((prev) => prev.map((item, i) => i === index ? { ...item, feedback: result.feedback, isGenerating: false } : item));
     } catch {
-      setQuestions((prev) =>
-        prev.map((item, i) => i === index ? { ...item, isGenerating: false } : item)
-      );
+      setQuestions((prev) => prev.map((item, i) => i === index ? { ...item, isGenerating: false } : item));
     }
   };
 
-  const copyFeedback = useCallback((index: number) => {
+  const copyFeedback = (index: number) => {
     const q = questions[index];
-    if (!q?.feedback) return;
+    if (!q.feedback) return;
     navigator.clipboard.writeText(q.feedback);
     setQuestions((prev) => prev.map((item, i) => i === index ? { ...item, copied: true } : item));
     setTimeout(() => {
       setQuestions((prev) => prev.map((item, i) => i === index ? { ...item, copied: false } : item));
     }, 2000);
-  }, [questions]);
-
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (!e.altKey) return;
-      const key = e.key;
-      let index = -1;
-      if (key >= "1" && key <= "9") index = parseInt(key) - 1;
-      else if (key === "0") index = 9;
-      if (index >= 0 && index < questions.length && questions[index]?.feedback) {
-        e.preventDefault();
-        copyFeedback(index);
-        toast({ title: `Q${index + 1} Copied`, description: `Feedback copied via Alt+${key}` });
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [questions, copyFeedback, toast]);
+  };
 
   const generateCollective = async () => {
     const ratedQuestions = questions.filter(q => q.sentiment !== null);
@@ -251,14 +202,11 @@ export function ScreenReader() {
       const response = await fetch("/api/session-collective-feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          questions: ratedQuestions.map(q => ({ question: q.text, sentiment: q.sentiment })),
-        }),
+        body: JSON.stringify({ questions: ratedQuestions.map(q => ({ question: q.text, sentiment: q.sentiment })) }),
       });
       if (!response.ok) throw new Error("Failed to generate");
       const result = await response.json();
       setCollectiveFeedback(result.feedback);
-      setTimeout(() => collectiveRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
     } catch {
       toast({ variant: "destructive", title: "Generation Failed", description: "Could not generate the collective summary. Please try again." });
     } finally {
@@ -284,10 +232,6 @@ export function ScreenReader() {
     setFrameCount(0);
   };
 
-  const popOut = () => {
-    window.open(window.location.href, "reviewai_float", "width=460,height=740,resizable=yes,scrollbars=yes");
-  };
-
   const ratedCount = questions.filter(q => q.sentiment !== null).length;
   const anyQuestionGenerating = questions.some(q => q.isGenerating);
 
@@ -299,29 +243,11 @@ export function ScreenReader() {
             <Monitor className="size-5 text-primary" />
             Screen Reader
           </h2>
-          <div className="flex items-center gap-2">
-            <Button
-              data-testid="button-pop-out"
-              variant="outline"
-              size="sm"
-              onClick={popOut}
-              title="Open in floating window"
-            >
-              <ExternalLink className="size-4 mr-1" />
-              Float
+          {(screenshotPreview || questions.length > 0) && (
+            <Button data-testid="button-reset-capture" variant="outline" size="sm" onClick={reset}>
+              <RotateCcw className="size-4 mr-1" />Start Over
             </Button>
-            {(screenshotPreview || questions.length > 0) && (
-              <Button
-                data-testid="button-reset-capture"
-                variant="outline"
-                size="sm"
-                onClick={reset}
-              >
-                <RotateCcw className="size-4 mr-1" />
-                Start Over
-              </Button>
-            )}
-          </div>
+          )}
         </div>
 
         {!isCapturing && !screenshotPreview && (
@@ -334,16 +260,9 @@ export function ScreenReader() {
               Share the tab with your interview page, then record for 10 seconds while scrolling.
               AI will read all questions from every captured frame.
             </p>
-            <div className="flex items-center justify-center gap-3 flex-wrap">
-              <Button data-testid="button-start-capture" onClick={startCapture} className="gap-2">
-                <Monitor className="size-4" />
-                Share Screen
-              </Button>
-              <Button data-testid="button-pop-out-start" variant="outline" onClick={popOut} className="gap-2">
-                <ExternalLink className="size-4" />
-                Open as Floating Window
-              </Button>
-            </div>
+            <Button data-testid="button-start-capture" onClick={startCapture} className="gap-2">
+              <Monitor className="size-4" />Share Screen
+            </Button>
           </div>
         )}
 
@@ -353,8 +272,7 @@ export function ScreenReader() {
               <video ref={videoRef} autoPlay playsInline muted className="w-full max-h-[400px] object-contain" />
               <div className="absolute top-3 right-3">
                 <span className="flex items-center gap-1.5 text-xs font-medium bg-green-500/90 text-white px-2.5 py-1 rounded-full">
-                  <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                  Live
+                  <span className="w-2 h-2 rounded-full bg-white animate-pulse" />Live
                 </span>
               </div>
             </div>
@@ -428,76 +346,49 @@ export function ScreenReader() {
       <AnimatePresence>
         {questions.length > 0 && (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-lg font-display font-bold text-foreground">
-                Detected Questions ({questions.length})
-              </h3>
-              <p className="text-xs text-muted-foreground">
-                Use <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-xs">Alt+1–9</kbd> to copy feedback
-              </p>
-            </div>
+            <h3 className="text-lg font-display font-bold text-foreground">
+              Detected Questions ({questions.length})
+            </h3>
 
             {questions.map((q, index) => (
-              <Card
-                key={index}
-                ref={(el) => { questionRefs.current[index] = el; }}
-                className="p-5"
-              >
+              <Card key={index} className="p-5">
                 <div className="space-y-4">
-                  <div className="flex items-start gap-2">
-                    <span className="text-xs font-bold text-muted-foreground bg-muted px-2 py-0.5 rounded mt-0.5 shrink-0">
-                      Q{index + 1}
-                    </span>
-                    <p data-testid={`text-question-${index}`} className="font-medium text-foreground text-sm leading-relaxed">
-                      {q.text}
-                    </p>
-                  </div>
+                  <p data-testid={`text-question-${index}`} className="font-medium text-foreground text-sm leading-relaxed">
+                    {q.text}
+                  </p>
 
-                  <div className="space-y-2">
-                    <p className="text-xs text-muted-foreground">Rate this answer:</p>
-                    <div className="flex items-center gap-1">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <button
-                          key={star}
-                          data-testid={`button-star-${index}-${star}`}
-                          type="button"
-                          onClick={() => setStarRating(index, star)}
-                          disabled={q.isGenerating}
-                          className={clsx(
-                            "transition-all duration-150 rounded p-0.5",
-                            q.isGenerating ? "opacity-40 cursor-not-allowed" : "hover:scale-110 cursor-pointer"
-                          )}
-                          title={star === 1 ? "Poor" : star === 2 ? "Below Average" : star === 3 ? "Average" : star === 4 ? "Good" : "Excellent"}
-                        >
-                          <Star
-                            className={clsx(
-                              "size-6",
-                              q.starRating !== null && star <= q.starRating
-                                ? q.starRating <= 2
-                                  ? "fill-red-400 text-red-400"
-                                  : q.starRating === 3
-                                  ? "fill-yellow-400 text-yellow-400"
-                                  : "fill-green-500 text-green-500"
-                                : "text-muted-foreground/40"
-                            )}
-                          />
-                        </button>
-                      ))}
-                      {q.starRating !== null && (
-                        <span className={clsx(
-                          "ml-2 text-xs font-medium",
-                          q.starRating <= 2 ? "text-red-500" : q.starRating === 3 ? "text-yellow-600" : "text-green-600"
-                        )}>
-                          {q.starRating <= 2 ? "Needs Improvement" : q.starRating === 3 ? "Average" : "Strong"}
-                        </span>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                      data-testid={`button-positive-${index}`}
+                      type="button"
+                      onClick={() => setSentiment(index, "positive")}
+                      className={clsx(
+                        "flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-all text-sm font-medium",
+                        q.sentiment === "positive"
+                          ? "border-green-500 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400"
+                          : "border-border text-muted-foreground"
                       )}
-                      {q.isGenerating && (
-                        <span className="flex items-center gap-1.5 text-sm text-muted-foreground ml-auto">
-                          <Loader2 className="size-3.5 animate-spin" />
-                          Generating...
-                        </span>
+                    >
+                      <ThumbsUp className="size-3.5" />Positive
+                    </button>
+                    <button
+                      data-testid={`button-negative-${index}`}
+                      type="button"
+                      onClick={() => setSentiment(index, "negative")}
+                      className={clsx(
+                        "flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-all text-sm font-medium",
+                        q.sentiment === "negative"
+                          ? "border-red-500 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400"
+                          : "border-border text-muted-foreground"
                       )}
-                    </div>
+                    >
+                      <ThumbsDown className="size-3.5" />Negative
+                    </button>
+                    {q.isGenerating && (
+                      <span className="flex items-center gap-1.5 text-sm text-muted-foreground ml-auto">
+                        <Loader2 className="size-3.5 animate-spin" />Generating...
+                      </span>
+                    )}
                   </div>
 
                   {q.feedback && (
@@ -506,22 +397,9 @@ export function ScreenReader() {
                         <p data-testid={`text-feedback-${index}`} className="text-sm text-muted-foreground leading-relaxed flex-1">
                           {q.feedback}
                         </p>
-                        <div className="flex flex-col items-end gap-1 shrink-0">
-                          <Button
-                            data-testid={`button-copy-${index}`}
-                            variant="outline"
-                            size="icon"
-                            onClick={() => copyFeedback(index)}
-                            title={`Copy (${shortcutLabel(index)})`}
-                          >
-                            {q.copied ? <Check className="size-4 text-green-500" /> : <Copy className="size-4" />}
-                          </Button>
-                          {index < 10 && (
-                            <span className="text-[10px] text-muted-foreground font-mono">
-                              {shortcutLabel(index)}
-                            </span>
-                          )}
-                        </div>
+                        <Button data-testid={`button-copy-${index}`} variant="outline" size="icon" onClick={() => copyFeedback(index)}>
+                          {q.copied ? <Check className="size-4 text-green-500" /> : <Copy className="size-4" />}
+                        </Button>
                       </div>
                     </motion.div>
                   )}
@@ -533,7 +411,7 @@ export function ScreenReader() {
       </AnimatePresence>
 
       {questions.length > 0 && (
-        <Card className="p-6 md:p-8" ref={collectiveRef}>
+        <Card className="p-6 md:p-8">
           <div className="flex items-center justify-between gap-2 flex-wrap mb-4">
             <h3 className="text-lg font-display font-bold text-foreground flex items-center gap-2">
               <FileText className="size-5 text-primary" />
