@@ -8,7 +8,7 @@ const openai = new OpenAI({
 
 export async function generateAIFeedback(
   question: string,
-  sentiment: "positive" | "negative",
+  sentiment: "positive" | "negative" | "average",
   previousFeedback: string[]
 ): Promise<string> {
   try {
@@ -45,9 +45,14 @@ export async function generateAIFeedback(
 
     Return only the feedback text.`;
 
+    const sentimentLabel =
+      sentiment === "positive" ? "POSITIVE — candidate answered well, highlight strengths" :
+      sentiment === "average" ? "AVERAGE — candidate showed some competence; write a balanced but encouraging review, acknowledge effort and note one area to develop" :
+      "NEGATIVE — candidate struggled, write constructive critical feedback";
+
     const finalPrompt = systemPrompt
       .replace("{QUESTION}", question)
-      .replace("{SENTIMENT}", sentiment.toUpperCase())
+      .replace("{SENTIMENT}", sentimentLabel)
       .replace("{OPENING_STYLE}", randomStyle)
       .replace("{WORD_COUNT}", wordCount.toString())
       .replace("{LAST_10_FEEDBACKS}", previousFeedback.length > 0 ? previousFeedback.map(f => `- ${f}`).join("\n") : "None");
@@ -247,14 +252,18 @@ Return only the final feedback text.`;
 }
 
 export async function generateSessionCollectiveFeedback(
-  questions: { question: string; sentiment: "positive" | "negative" }[]
+  questions: { question: string; sentiment: "positive" | "negative" | "average" }[]
 ): Promise<string> {
   try {
-    const questionLines = questions.map((q, i) => `${i + 1}. ${q.question} — ${q.sentiment.toUpperCase()}`).join("\n");
+    const questionLines = questions.map((q, i) => {
+      const label = q.sentiment === "positive" ? "STRONG" : q.sentiment === "average" ? "AVERAGE" : "NEEDS IMPROVEMENT";
+      return `${i + 1}. ${q.question} — ${label}`;
+    }).join("\n");
 
     const positiveCount = questions.filter(q => q.sentiment === "positive").length;
     const negativeCount = questions.filter(q => q.sentiment === "negative").length;
-    const overallTone = positiveCount >= negativeCount ? "leaning positive" : "leaning negative";
+    const averageCount = questions.filter(q => q.sentiment === "average").length;
+    const overallTone = positiveCount + averageCount >= negativeCount ? "leaning positive" : "leaning negative";
 
     const prompt = `You are a senior technical interviewer writing a consolidated session summary.
 
@@ -262,7 +271,7 @@ The candidate was evaluated on the following questions during this interview ses
 
 ${questionLines}
 
-Overall impression: ${overallTone} (${positiveCount} positive, ${negativeCount} negative out of ${questions.length} questions)
+Overall impression: ${overallTone} (${positiveCount} strong, ${averageCount} average, ${negativeCount} needs improvement out of ${questions.length} questions)
 
 STRICT RULES:
 - Write a prose paragraph between 75 and 125 words (do NOT count bullet-point words toward this limit)

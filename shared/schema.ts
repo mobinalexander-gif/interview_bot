@@ -29,7 +29,7 @@ export type CollectiveSummary = typeof collectiveSummaries.$inferSelect;
 
 export type GenerateFeedbackRequest = {
   question: string;
-  sentiment: "positive" | "negative";
+  sentiment: "positive" | "negative" | "average";
 };
 
 export type GenerateFeedbackResponse = {

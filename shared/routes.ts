@@ -10,7 +10,7 @@ export const api = {
       path: "/api/generate-feedback",
       input: z.object({
         question: z.string().min(1),
-        sentiment: z.enum(["positive", "negative"]),
+        sentiment: z.enum(["positive", "negative", "average"]),
       }),
       responses: {
         200: z.object({

@@ -90,11 +90,11 @@ export async function registerRoutes(
       }
       const validQuestions = questions
         .filter(
-          (q: any) => q.question && typeof q.question === 'string' && (q.sentiment === 'positive' || q.sentiment === 'negative')
+          (q: any) => q.question && typeof q.question === 'string' && (q.sentiment === 'positive' || q.sentiment === 'negative' || q.sentiment === 'average')
         )
         .map((q: any) => ({
           question: String(q.question).slice(0, 500),
-          sentiment: q.sentiment as "positive" | "negative",
+          sentiment: q.sentiment as "positive" | "negative" | "average",
         }));
       if (validQuestions.length === 0) {
         return res.status(400).json({ message: 'No valid questions with sentiments provided' });
