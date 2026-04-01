@@ -29,7 +29,7 @@ function starToSentiment(stars: number): "positive" | "negative" | "average" {
 
 function shortcutLabel(index: number): string {
   const key = index === 9 ? "0" : String(index + 1);
-  return `Alt+${key}`;
+  return `A+${key}`;
 }
 
 export function ScreenReaderPip() {
@@ -180,9 +180,12 @@ export function ScreenReaderPip() {
     setTimeout(() => setQuestions((prev) => prev.map((item, i) => i === index ? { ...item, copied: false } : item)), 2000);
   }, [questions]);
 
+  const aHeldRef = useRef(false);
+
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (!e.altKey) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "a" || e.key === "A") { aHeldRef.current = true; return; }
+      if (!aHeldRef.current) return;
       const key = e.key;
       let index = -1;
       if (key >= "1" && key <= "9") index = parseInt(key) - 1;
@@ -190,11 +193,15 @@ export function ScreenReaderPip() {
       if (index >= 0 && index < questions.length && questions[index]?.feedback) {
         e.preventDefault();
         copyFeedback(index);
-        toast({ title: `Q${index + 1} Copied`, description: `Feedback copied via Alt+${key}` });
+        toast({ title: `Q${index + 1} Copied`, description: `Feedback copied via A+${key}` });
       }
     };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === "a" || e.key === "A") aHeldRef.current = false;
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    return () => { window.removeEventListener("keydown", onKeyDown); window.removeEventListener("keyup", onKeyUp); };
   }, [questions, copyFeedback, toast]);
 
   const generateCollective = async () => {
@@ -304,7 +311,7 @@ export function ScreenReaderPip() {
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-3">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-foreground">{questions.length} Questions</p>
-              <span className="text-[10px] text-muted-foreground font-mono">Alt+1–9 to copy</span>
+              <span className="text-[10px] text-muted-foreground font-mono">Hold A+1–9 to copy</span>
             </div>
 
             {questions.map((q, index) => (

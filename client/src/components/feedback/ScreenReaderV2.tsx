@@ -44,7 +44,7 @@ function starToSentiment(stars: number): "positive" | "negative" | "average" {
 
 function shortcutLabel(index: number): string {
   const key = index === 9 ? "0" : String(index + 1);
-  return `Alt+${key}`;
+  return `A+${key}`;
 }
 
 export function ScreenReaderV2() {
@@ -232,9 +232,12 @@ export function ScreenReaderV2() {
     }, 2000);
   }, [questions]);
 
+  const aHeldRef = useRef(false);
+
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (!e.altKey) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "a" || e.key === "A") { aHeldRef.current = true; return; }
+      if (!aHeldRef.current) return;
       const key = e.key;
       let index = -1;
       if (key >= "1" && key <= "9") index = parseInt(key) - 1;
@@ -242,11 +245,15 @@ export function ScreenReaderV2() {
       if (index >= 0 && index < questions.length && questions[index]?.feedback) {
         e.preventDefault();
         copyFeedback(index);
-        toast({ title: `Q${index + 1} Copied`, description: `Feedback copied via Alt+${key}` });
+        toast({ title: `Q${index + 1} Copied`, description: `Feedback copied via A+${key}` });
       }
     };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === "a" || e.key === "A") aHeldRef.current = false;
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    return () => { window.removeEventListener("keydown", onKeyDown); window.removeEventListener("keyup", onKeyUp); };
   }, [questions, copyFeedback, toast]);
 
   const generateCollective = async () => {
@@ -488,7 +495,7 @@ export function ScreenReaderV2() {
                 Detected Questions ({questions.length})
               </h3>
               <p className="text-xs text-muted-foreground">
-                Use <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-xs">Alt+1–9</kbd> to copy feedback
+                Hold <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-xs">A</kbd> + <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-xs">1–9</kbd> to copy feedback
               </p>
             </div>
 
