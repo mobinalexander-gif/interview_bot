@@ -1,7 +1,7 @@
 import { Header } from "@/components/layout/Header";
 import { Card } from "@/components/ui/card";
-import { ScreenReader } from "@/components/feedback/ScreenReader";
-import { Monitor, Circle, ThumbsUp, ThumbsDown, Copy, Zap } from "lucide-react";
+import { ScreenReaderV2 } from "@/components/feedback/ScreenReaderV2";
+import { Monitor, Circle, Star, Copy, Zap, Keyboard } from "lucide-react";
 
 export default function Tools() {
   return (
@@ -10,7 +10,7 @@ export default function Tools() {
 
       <main className="container mx-auto px-4 py-12 md:py-20">
         <div className="max-w-3xl mx-auto">
-          <div className="text-center mb-12">
+          <div className="text-center mb-4">
             <h1
               data-testid="text-page-title"
               className="text-3xl md:text-4xl font-display font-bold text-foreground mb-4"
@@ -18,8 +18,7 @@ export default function Tools() {
               Screen <span className="text-gradient">Reader</span>
             </h1>
             <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-              Share your interview page, and AI will read the questions for you.
-              No scripts or extensions needed.
+              Star ratings, keyboard shortcuts, and a floating window mode — stay on the interview page the whole time.
             </p>
           </div>
 
@@ -33,47 +32,52 @@ export default function Tools() {
                 <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">1</div>
                 <div>
                   <p className="font-medium text-foreground flex items-center gap-2">
-                    Share your screen
+                    Open as floating window
                     <Monitor className="size-4 text-muted-foreground" />
                   </p>
-                  <p className="text-sm text-muted-foreground">Click "Share Screen" and select the tab with your interview page.</p>
+                  <p className="text-sm text-muted-foreground">Click "Open as Floating Window" and position it over your interview page using your OS window snap.</p>
                 </div>
               </div>
               <div className="flex items-start gap-4">
                 <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">2</div>
                 <div>
                   <p className="font-medium text-foreground flex items-center gap-2">
-                    Record & scroll
+                    Share screen & record
                     <Circle className="size-4 text-muted-foreground" />
                   </p>
-                  <p className="text-sm text-muted-foreground">Hit "Record (5s)" and scroll through all the questions. Frames are captured every second so nothing is missed.</p>
+                  <p className="text-sm text-muted-foreground">Share the interview tab and record for 10 seconds while scrolling. AI captures all questions across every frame.</p>
                 </div>
               </div>
               <div className="flex items-start gap-4">
                 <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">3</div>
                 <div>
                   <p className="font-medium text-foreground flex items-center gap-2">
-                    Rate and generate
-                    <ThumbsUp className="size-4 text-green-500" />
-                    <ThumbsDown className="size-4 text-red-500" />
+                    Rate with stars
+                    <Star className="size-4 text-yellow-500 fill-yellow-400" />
                   </p>
-                  <p className="text-sm text-muted-foreground">Select thumbs up or down for each question, then generate AI feedback.</p>
+                  <p className="text-sm text-muted-foreground">
+                    1–2 stars = constructive feedback &nbsp;·&nbsp; 3 stars = balanced &nbsp;·&nbsp; 4–5 stars = excellent.
+                    Feedback auto-generates on click.
+                  </p>
                 </div>
               </div>
               <div className="flex items-start gap-4">
                 <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">4</div>
                 <div>
                   <p className="font-medium text-foreground flex items-center gap-2">
-                    Copy & paste
+                    Paste with keyboard shortcuts
+                    <Keyboard className="size-4 text-muted-foreground" />
                     <Copy className="size-4 text-muted-foreground" />
                   </p>
-                  <p className="text-sm text-muted-foreground">Copy the generated feedback and paste it into your interview page.</p>
+                  <p className="text-sm text-muted-foreground">
+                    Double-tap <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-xs">aa</kbd> to copy Q1, <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-xs">bb</kbd> for Q2, <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-xs">cc</kbd> for Q3… up to <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-xs">zz</kbd> for Q26. Paste straight into the interview page.
+                  </p>
                 </div>
               </div>
             </div>
           </Card>
 
-          <ScreenReader />
+          <ScreenReaderV2 />
         </div>
       </main>
 
