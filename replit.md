@@ -4,7 +4,6 @@
 AI-powered interview feedback tool that helps interviewers craft professional, constructive evaluations. Users enter interview questions and candidate response sentiments (positive/negative), and the app generates tailored feedback using OpenAI.
 
 ## Recent Changes
-- 2026-04-01: Added email + password authentication — register, login, logout, persistent sessions via PostgreSQL; Header shows user name dropdown when signed in
 - 2026-04-01: Merged Screen Reader V2 into /tools — star ratings (1–5), auto-generate feedback, double-tap letter shortcuts (aa=Q1, bb=Q2…zz=Q26), PiP floating window with dark mode, clipboard fallback for all copy actions
 - 2026-04-01: Removed /tools-v2 route, ToolsV2.tsx, and old ScreenReader.tsx (thumbs up/down)
 - 2026-02-18: Added Session Summary feature to Screen Reader - generates collective feedback (75-125 words + 5 bullet points) from all rated questions in a session
