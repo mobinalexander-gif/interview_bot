@@ -1,8 +1,14 @@
 import { useState, useRef, useCallback, useEffect } from "react";
+import { createRoot } from "react-dom/client";
 import { motion, AnimatePresence } from "framer-motion";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "@/lib/queryClient";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { Toaster } from "@/components/ui/toaster";
+import { ScreenReaderPip } from "./ScreenReaderPip";
 import {
   Monitor,
   Loader2,
@@ -284,9 +290,58 @@ export function ScreenReaderV2() {
     setFrameCount(0);
   };
 
-  const popOut = () => {
-    window.open(window.location.href, "reviewai_float", "width=460,height=740,resizable=yes,scrollbars=yes");
-  };
+  const popOut = useCallback(async () => {
+    const hasPip = "documentPictureInPicture" in window;
+
+    if (!hasPip) {
+      window.open(window.location.href, "reviewai_float", "width=460,height=740,resizable=yes,scrollbars=yes");
+      toast({ title: "Tip", description: "Use Chrome 116+ for an always-on-top floating window." });
+      return;
+    }
+
+    try {
+      const pip = await (window as any).documentPictureInPicture.requestWindow({
+        width: 440,
+        height: 700,
+      });
+
+      document.querySelectorAll("style").forEach((el) => {
+        pip.document.head.appendChild(el.cloneNode(true));
+      });
+      document.querySelectorAll('link[rel="stylesheet"]').forEach((el) => {
+        pip.document.head.appendChild(el.cloneNode(true));
+      });
+
+      pip.document.documentElement.className = document.documentElement.className;
+
+      const glassStyle = pip.document.createElement("style");
+      glassStyle.textContent = `
+        html, body { margin: 0; padding: 0; background: transparent !important; }
+        body { background: rgba(15, 23, 42, 0.82) !important; }
+      `;
+      pip.document.head.appendChild(glassStyle);
+
+      const container = pip.document.createElement("div");
+      container.style.cssText = "padding: 12px; height: 100vh; overflow-y: auto; overflow-x: hidden;";
+      pip.document.body.appendChild(container);
+
+      const root = createRoot(container);
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <TooltipProvider>
+            <Toaster />
+            <ScreenReaderPip />
+          </TooltipProvider>
+        </QueryClientProvider>
+      );
+
+      pip.addEventListener("pagehide", () => root.unmount());
+
+      toast({ title: "Floating Window Open", description: "This window stays on top of all other windows." });
+    } catch (err) {
+      window.open(window.location.href, "reviewai_float", "width=460,height=740,resizable=yes,scrollbars=yes");
+    }
+  }, [toast]);
 
   const ratedCount = questions.filter(q => q.sentiment !== null).length;
   const anyQuestionGenerating = questions.some(q => q.isGenerating);
